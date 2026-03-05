@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MEDICAMENTOS UNAP RD</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0f1e;
+            --surface: #111827;
+            --surface2: #1a2235;
+            --border: rgba(255,255,255,0.07);
+            --accent: #e63946;
+            --accent-glow: rgba(230,57,70,0.25);
+            --accent2: #00d4aa;
+            --text: #f0f4ff;
+            --muted: #6b7a99;
+            --label-color: #00d4aa;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 80px;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* HEADER */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10,15,30,0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 16px 14px;
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .brand { display: flex; align-items: center; gap: 10px; }
+
+        .pulse-dot {
+            width: 10px; height: 10px;
+            background: var(--accent);
+            border-radius: 50%;
+            flex-shrink: 0;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 var(--accent-glow); }
+            70% { box-shadow: 0 0 0 8px transparent; }
+            100% { box-shadow: 0 0 0 0 transparent; }
+        }
+
+        .app-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--text);
+            line-height: 1.3;
+        }
+        .dr-badge {
+            font-size: 10px;
+            color: var(--muted);
+            font-family: 'DM Mono', monospace;
+        }
+
+        .version-tag {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            color: var(--accent2);
+            background: rgba(0,212,170,0.1);
+            border: 1px solid rgba(0,212,170,0.2);
+            padding: 3px 8px;
+            border-radius: 4px;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        /* SEARCH */
+        .search-wrap { position: relative; }
+        .search-icon {
+            position: absolute; left: 13px; top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted); font-size: 14px; pointer-events: none;
+        }
+        #searchInput {
+            width: 100%;
+            padding: 11px 14px 11px 38px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            font-size: 14px;
+            font-family: 'DM Sans', sans-serif;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        #searchInput::placeholder { color: var(--muted); }
+        #searchInput:focus {
+            border-color: rgba(230,57,70,0.4);
+            box-shadow: 0 0 0 3px rgba(230,57,70,0.07);
+        }
+
+        /* FILTER CHIPS */
+        .filter-bar {
+            display: flex;
+            gap: 6px;
+            padding: 10px 14px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            position: relative; z-index: 1;
+        }
+        .filter-bar::-webkit-scrollbar { display: none; }
+
+        .chip {
+            display: flex; align-items: center; gap: 5px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 5px 12px;
+            white-space: nowrap;
+            font-size: 11px;
+            color: var(--muted);
+            font-family: 'DM Mono', monospace;
+            cursor: pointer;
+            transition: all 0.15s;
+            flex-shrink: 0;
+        }
+        .chip:hover { border-color: rgba(230,57,70,0.3); color: var(--text); }
+        .chip.active {
+            background: rgba(230,57,70,0.12);
+            border-color: rgba(230,57,70,0.45);
+            color: var(--accent);
+        }
+        .chip-dot {
+            width: 5px; height: 5px; border-radius: 50%;
+            background: currentColor; flex-shrink: 0;
+        }
+
+        /* RESULT COUNT */
+        #resultCount {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            color: var(--muted);
+            padding: 2px 16px 6px;
+            position: relative; z-index: 1;
+        }
+
+        /* CONTENT */
+        .content { padding: 6px 10px; position: relative; z-index: 1; }
+
+        /* CARD */
+        .card {
+            background: var(--surface);
+            border-radius: 10px;
+            margin-bottom: 6px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+        .card:hover { border-color: rgba(255,255,255,0.11); }
+        .card.active { border-color: rgba(230,57,70,0.35); }
+
+        .card-header {
+            padding: 13px 14px;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .card-header:hover { background: rgba(255,255,255,0.02); }
+        .card.active .card-header { background: rgba(230,57,70,0.05); }
+
+        .badge {
+            font-family: 'DM Mono', monospace;
+            color: var(--accent);
+            background: rgba(230,57,70,0.1);
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-size: 10px;
+            border: 1px solid rgba(230,57,70,0.2);
+            min-width: 36px;
+            text-align: center;
+            flex-shrink: 0;
+            letter-spacing: 0.5px;
+        }
+
+        .card-title {
+            flex: 1;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text);
+            line-height: 1.3;
+            font-family: 'Syne', sans-serif;
+        }
+
+        .chevron {
+            color: var(--muted);
+            font-size: 10px;
+            transition: transform 0.25s ease;
+            flex-shrink: 0;
+        }
+        .card.active .chevron { transform: rotate(180deg); color: var(--accent); }
+
+        /* CARD BODY — structured layout */
+        .card-body {
+            display: none;
+            border-top: 1px solid var(--border);
+            background: var(--surface2);
+            animation: slideDown 0.2s ease;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-5px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .card.active .card-body { display: block; }
+
+        /* Each field row */
+        .field {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        .field:last-child { border-bottom: none; }
+
+        .field-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--label-color);
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .field-label::before {
+            content: '';
+            width: 3px; height: 10px;
+            background: var(--label-color);
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        /* Override color per field type */
+        .field.farmaco .field-label { color: #f4a261; }
+        .field.farmaco .field-label::before { background: #f4a261; }
+        .field.referir .field-label { color: var(--accent); }
+        .field.referir .field-label::before { background: var(--accent); }
+        .field.hacer .field-label { color: #a78bfa; }
+        .field.hacer .field-label::before { background: #a78bfa; }
+        .field.no-farm .field-label { color: #38bdf8; }
+        .field.no-farm .field-label::before { background: #38bdf8; }
+
+        .field-value {
+            font-size: 13.5px;
+            line-height: 1.7;
+            color: #c8d3e8;
+            padding-left: 9px;
+        }
+
+        /* EMPTY STATE */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--muted);
+        }
+        .empty-state .icon { font-size: 36px; margin-bottom: 12px; }
+        .empty-state p { font-size: 14px; }
+
+        /* NAV */
+        nav {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(10,15,30,0.96);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border);
+            display: flex;
+            padding: 10px 0 14px;
+            justify-content: space-around;
+            z-index: 200;
+        }
+        .nav-btn {
+            text-align: center;
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 10px;
+            font-family: 'DM Mono', monospace;
+            letter-spacing: 0.5px;
+            transition: color 0.2s;
+            display: flex; flex-direction: column; align-items: center; gap: 3px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        .nav-btn span { font-size: 18px; line-height: 1; }
+        .nav-btn.active { color: var(--accent); }
+
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-top">
+        <div class="brand">
+            <div class="pulse-dot"></div>
+            <div>
+                <div class="app-title">Medicamentos UNAP · RD</div>
+                <div class="dr-badge">Dr. Stephen Andrés Brito Cabrera</div>
+            </div>
+        </div>
+        <div class="version-tag">v3.0</div>
+    </div>
+    <div class="search-wrap">
+        <div class="search-icon">🔍</div>
+        <input type="text" id="searchInput" placeholder="Buscar patología, fármaco, código..." oninput="doSearch()">
+    </div>
+</header>
+
+<div class="filter-bar" id="filterBar"></div>
+<div id="resultCount"></div>
+<div class="content" id="list"></div>
+
+<nav>
+    <button class="nav-btn active" id="navLista" onclick="showPanel('lista', this)"><span>📋</span>Lista</button>
+    <button class="nav-btn" id="navInfo" onclick="showPanel('info', this)"><span>ℹ️</span>Información</button>
+    <a href="https://www.instagram.com/stephenandresbr?igsh=MTN3emxuZTZwNmkzeg%3D%3D&utm_source=qr" target="_blank" class="nav-btn"><span>📸</span>Instagram</a>
+</nav>
+
+<!-- INFO PANEL: fixed overlay, always in DOM, toggled via JS -->
+<div id="infoPanel" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#0a0f1e; z-index:150; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-bottom:80px;">
+
+  <!-- Spacer matching sticky header height -->
+  <div style="height:var(--header-h, 110px);"></div>
+
+  <div style="padding:16px; max-width:600px; margin:0 auto;" id="infoPanelInner">
+
+    <div style="margin-bottom:24px;">
+      <div style="font-family:'Syne',sans-serif; font-size:11px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#00d4aa; margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+        <span style="display:inline-block; width:3px; height:12px; background:#00d4aa; border-radius:2px;"></span>
+        Sobre esta App
+      </div>
+      <div style="background:#111827; border:1px solid rgba(255,255,255,0.07); border-radius:10px; padding:18px;">
+        <p style="font-size:14px; line-height:1.75; color:#c8d3e8;">
+          <strong style="color:#f0f4ff; font-family:'Syne',sans-serif;">UNAP Medicamentos</strong> es una app diseñada para facilitar la consulta rápida y organizada de medicamentos utilizados en atención primaria. Creada por el <strong style="color:#00d4aa;">Dr. Stephen Andrés Brito Cabrera</strong>, combina medicina y tecnología para apoyar a médicos, estudiantes y personal de salud con información práctica que agiliza la toma de decisiones clínicas.
+        </p>
+      </div>
+    </div>
+
+    <div style="margin-bottom:24px;">
+      <div style="font-family:'Syne',sans-serif; font-size:11px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#00d4aa; margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+        <span style="display:inline-block; width:3px; height:12px; background:#00d4aa; border-radius:2px;"></span>
+        Contacto
+      </div>
+      <div style="background:#111827; border:1px solid rgba(255,255,255,0.07); border-radius:10px; overflow:hidden;">
+        <a href="https://www.instagram.com/stephenandresbr?igsh=MTN3emxuZTZwNmkzeg%3D%3D&utm_source=qr" target="_blank" style="display:flex; align-items:center; gap:14px; padding:16px; text-decoration:none; border-bottom:1px solid rgba(255,255,255,0.07);">
+          <span style="font-size:22px; flex-shrink:0;">📸</span>
+          <div>
+            <div style="font-family:'DM Mono',monospace; font-size:10px; color:#6b7a99; letter-spacing:1px; text-transform:uppercase; margin-bottom:2px;">Instagram</div>
+            <div style="font-size:14px; color:#00d4aa; font-weight:600;">@stephenandresbr</div>
+          </div>
+          <span style="margin-left:auto; color:#6b7a99; font-size:12px;">↗</span>
+        </a>
+        <a id="emailLink" href="#" style="display:flex; align-items:center; gap:14px; padding:16px; text-decoration:none;">
+          <span style="font-size:22px; flex-shrink:0;">✉️</span>
+          <div>
+            <div style="font-family:'DM Mono',monospace; font-size:10px; color:#6b7a99; letter-spacing:1px; text-transform:uppercase; margin-bottom:2px;">Correo</div>
+            <div id="emailDisplay" style="font-size:13px; color:#00d4aa; font-weight:600;"></div>
+          </div>
+          <span style="margin-left:auto; color:#6b7a99; font-size:12px;">↗</span>
+        </a>
+      </div>
+    </div>
+
+    <div style="margin-bottom:24px;">
+      <div style="font-family:'Syne',sans-serif; font-size:11px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#00d4aa; margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+        <span style="display:inline-block; width:3px; height:12px; background:#00d4aa; border-radius:2px;"></span>
+        Cómo usar como App
+      </div>
+      <div style="background:#111827; border:1px solid rgba(255,255,255,0.07); border-radius:10px; overflow:hidden;">
+        <div style="padding:16px; border-bottom:1px solid rgba(255,255,255,0.07); display:flex; align-items:flex-start; gap:14px;">
+          <span style="font-size:22px; flex-shrink:0;">🍎</span>
+          <div>
+            <div style="font-family:'DM Mono',monospace; font-size:10px; color:#6b7a99; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px;">iPhone / iPad</div>
+            <div style="font-size:13.5px; color:#c8d3e8; line-height:1.7;">Abrir en <strong style="color:#f0f4ff;">Safari</strong> → botón Compartir <strong style="color:#00d4aa;">⬆</strong> → <strong style="color:#f0f4ff;">"Añadir a pantalla de inicio"</strong></div>
+          </div>
+        </div>
+        <div style="padding:16px; border-bottom:1px solid rgba(255,255,255,0.07); display:flex; align-items:flex-start; gap:14px;">
+          <span style="font-size:22px; flex-shrink:0;">🤖</span>
+          <div>
+            <div style="font-family:'DM Mono',monospace; font-size:10px; color:#6b7a99; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px;">Android</div>
+            <div style="font-size:13.5px; color:#c8d3e8; line-height:1.7;">Abrir en <strong style="color:#f0f4ff;">Chrome</strong> → menú <strong style="color:#00d4aa;">⋮</strong> → <strong style="color:#f0f4ff;">"Añadir a pantalla de inicio"</strong></div>
+          </div>
+        </div>
+        <div style="padding:14px 16px; display:flex; align-items:center; gap:10px; background:rgba(0,212,170,0.06);">
+          <span style="font-size:16px;">✅</span>
+          <div style="font-size:13px; color:#00d4aa;">Una vez guardada, funciona sin conexión a internet.</div>
+        </div>
+      </div>
+    </div>
+
+
+    <div style="margin-bottom:24px;">
+      <div style="font-family:'Syne',sans-serif; font-size:11px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#00d4aa; margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+        <span style="display:inline-block; width:3px; height:12px; background:#00d4aa; border-radius:2px;"></span>
+        Desarrollador
+      </div>
+      <div style="background:#111827; border:1px solid rgba(255,255,255,0.07); border-radius:10px; overflow:hidden;">
+        <div style="display:flex; flex-direction:column; align-items:center; padding:24px 18px 20px;">
+          <img src="data:image/jpeg;base64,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" alt="Dr. Stephen Andres Brito Cabrera" style="width:110px; height:110px; border-radius:50%; object-fit:cover; object-position:center top; border:3px solid #00d4aa; margin-bottom:14px;">
+          <div style="font-family:'Syne',sans-serif; font-size:16px; font-weight:800; color:#f0f4ff; text-align:center; margin-bottom:4px;">Dr. Stephen Andrés Brito Cabrera</div>
+          <div style="font-family:'DM Mono',monospace; font-size:10px; color:#00d4aa; letter-spacing:1px; text-transform:uppercase; text-align:center; margin-bottom:16px;">Médico · Desarrollador</div>
+          <p style="font-size:13.5px; line-height:1.75; color:#c8d3e8; text-align:left; margin-bottom:12px;">Dr. Stephen Andrés Brito Cabrera es médico dominicano egresado de la Universidad Tecnológica de Santiago (UTESA), donde realizó sus estudios de Doctor en Medicina. Además, cuenta con formación como Técnico en Informática en el CUEI de la Universidad Tecnológica de Santiago (UTESA), recinto Mao, Valverde, lo que le ha permitido combinar sus conocimientos en medicina y tecnología para desarrollar herramientas digitales orientadas al apoyo clínico y educativo.</p>
+          <p style="font-size:13.5px; line-height:1.75; color:#c8d3e8; text-align:left; margin-bottom:12px;">Durante la pandemia de COVID-19 colaboró como voluntario en la Asociación Dominicana de Rehabilitación, filial Mao Valverde, donde participó en el control y manejo de casos sospechosos y positivos, contribuyendo a la identificación temprana y al manejo adecuado de pacientes para evitar la propagación de la enfermedad dentro del centro.</p>
+          <p style="font-size:13.5px; line-height:1.75; color:#c8d3e8; text-align:left;">Comprometido con la innovación y la educación en salud, ha desarrollado aplicaciones y recursos digitales dirigidos a profesionales sanitarios, con el objetivo de facilitar el acceso rápido a información médica confiable y apoyar la toma de decisiones clínicas en la práctica diaria.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+
+const db = [
+  {id:"T1",cat:"Malaria",t:"Malaria",ss:"Fiebre, náuseas, vómitos, escalofríos, sudores, cefalea, dolor abdominal, muscular y articular.",tf:"Cloroquina (esquizonticida) y Primaquina (gametocida).",fdv:"Cloroquina: 25 mg/kg total en 3 días (10 mg/kg día 1; 7.5 mg/kg días 2 y 3). Primaquina: 0.75 mg/kg dosis única. Vía oral.",tnf:"Reposo, líquidos abundantes, baños de agua templada.",qh:"Examen de gota gruesa. Notificación obligatoria (EPI-1).",ref:"Si no mejora en 48h o sospecha de resistencia."},
+  {id:"T1-2",cat:"Malaria",t:"Malaria Grave",ss:"Palidez marcada, debilidad extrema, dificultad respiratoria, vómitos frecuentes, confusión, convulsiones, ictericia.",tf:"Cloroquina parenteral y Diazepam (si hay convulsiones).",fdv:"Cloroquina: 5 mg/kg IV lenta (en 6h) o IM cada 6h hasta completar 25 mg/kg. Diazepam: 10 mg/2 ml (0.1–0.3 mg/kg) IV lenta.",tnf:"Posición de seguridad, vía aérea despejada, compresas frías.",qh:"Canalizar vía, estabilizar y vigilar signos vitales.",ref:"Urgente a 2do o 3er nivel tras estabilización."},
+  {id:"T2",cat:"Fiebre",t:"Fiebre",ss:"Temperatura corporal mayor de 38°C.",tf:"Antipiréticos.",fdv:"Acetaminofén: 10–15 mg/kg/dosis cada 4–6h, vía oral. (Máximo 4 g/día en adultos).",tnf:"Líquidos adicionales, ropa ligera, compresas de agua templada.",qh:"Buscar la causa base de la fiebre. No usar aspirina en niños.",ref:"Fiebre que no cede, sospecha de sepsis o convulsión febril compleja."},
+  {id:"T3",cat:"Diarrea",t:"Diarrea y Deshidratación",ss:"Aumento de deposiciones líquidas. Ojos hundidos, sed, llanto sin lágrimas, signo del pliegue.",tf:"Sales de Rehidratación Oral (SRO) y Zinc.",fdv:"SRO: Según Plan A, B o C. Zinc: \u003C6 meses: 10 mg/día; \u003E6 meses: 20 mg/día por 14 días. Vía oral.",tnf:"Continuar lactancia materna y alimentación habitual.",qh:"Clasificar grado de deshidratación. Enseñar preparación de SRO.",ref:"Deshidratación grave (Plan C), sangre en heces o diarrea \u003E14 días."},
+  {id:"T3-A",cat:"Diarrea",t:"Diarrea · Plan A",ss:"Sin signos de deshidratación o con deshidratación leve.",tf:"Zinc oral.",fdv:"Zinc: \u003C6 meses: 10 mg/día; \u003E6 meses: 20 mg/día, por 10–14 días. SRO a libre demanda en el hogar.",tnf:"Dar más líquido de lo habitual. Mantener alimentación habitual y lactancia materna.",qh:"Enseñar a la madre a preparar el SRO. Explicar signos de alarma.",ref:"Si aparecen signos de deshidratación moderada o grave."},
+  {id:"T3-B",cat:"Diarrea",t:"Diarrea · Plan B",ss:"Deshidratación moderada: ojos hundidos, sed, signo del pliegue lento.",tf:"Sales de Rehidratación Oral (SRO).",fdv:"75 ml/kg de SRO en 4 horas, administrado en la UNAP bajo supervisión.",tnf:"Continuar con lactancia materna entre tomas de SRO.",qh:"Reevaluar cada hora. Si no tolera la vía oral, considerar sonda nasogástrica.",ref:"Si hay vómitos incoercibles, no mejora en 4h o pasa a deshidratación grave."},
+  {id:"T3-C",cat:"Diarrea",t:"Diarrea · Plan C",ss:"Deshidratación grave: letargia, signo del pliegue muy lento, pulso débil.",tf:"Líquidos intravenosos.",fdv:"Lactato de Ringer: 100 ml/kg IV. En niños \u003C12 meses: 30 ml/kg en 1h + 70 ml/kg en 5h. En niños \u003E12 meses: 30 ml/kg en 30 min + 70 ml/kg en 2.5h.",tnf:"Monitoreo continuo de signos vitales y estado de consciencia.",qh:"Canalizar vía periférica de inmediato. Evaluar cada 15–30 minutos.",ref:"Siempre referir a 2do nivel si no hay mejoría tras la primera carga."},
+  {id:"T4",cat:"Cólera",t:"Cólera",ss:"Diarrea acuosa profusa (como agua de arroz), vómitos, calambres musculares, deshidratación rápida y grave.",tf:"Rehidratación y antibióticos.",fdv:"Doxiciclina: 300 mg dosis única oral (adultos). Niños: Eritromicina 40 mg/kg/día por 3 días. SRO o líquidos IV según grado de deshidratación.",tnf:"Aislamiento del paciente. Manejo de residuos y desinfección del entorno.",qh:"Notificación inmediata obligatoria (EPI-1). Investigar fuente de contagio.",ref:"Deshidratación grave que no tolera vía oral o casos en menores de 5 años."},
+  {id:"T5",cat:"Respiratorio",t:"Tosferina",ss:"Tos paroxística, estridor inspiratorio ('gallo'), vómito post-tusivo.",tf:"Antibióticos macrólidos.",fdv:"Eritromicina: 40–50 mg/kg/día en 4 dosis por 14 días, vía oral. Alternativa: Azitromicina.",tnf:"Hidratación, alimentación fraccionada, evitar irritantes.",qh:"Notificación inmediata. Vacunar contactos menores de 5 años.",ref:"Cianosis, apneas, neumonía o convulsiones."},
+  {id:"T6",cat:"Inmunoprevenibles",t:"Sarampión",ss:"Fiebre alta, coriza, conjuntivitis, manchas de Koplik, exantema maculopapular descendente.",tf:"Vitamina A y Acetaminofén.",fdv:"Vitamina A: 100,000–200,000 UI dosis única (según edad). Acetaminofén: 10–15 mg/kg cada 6h. Vía oral.",tnf:"Reposo, líquidos, limpieza ocular con suero.",qh:"Toma de muestra de sangre. Aislamiento.",ref:"Neumonía, ceguera, desnutrición grave o deshidratación."},
+  {id:"T7",cat:"Inmunoprevenibles",t:"Rubeola",ss:"Fiebre leve, exantema rosado, adenopatías retroauriculares y cervicales dolorosas.",tf:"Sintomático.",fdv:"Acetaminofén: 10–15 mg/kg/dosis cada 6h, vía oral.",tnf:"Reposo y líquidos.",qh:"Identificar embarazadas en el entorno (riesgo de Rubeola Congénita).",ref:"Artritis severa, encefalitis o púrpura."},
+  {id:"T8",cat:"Inmunoprevenibles",t:"Parotiditis / Paperas",ss:"Fiebre, dolor y tumefacción de glándulas parótidas.",tf:"Analgésicos.",fdv:"Ibuprofeno: 5–10 mg/kg cada 8h, vía oral.",tnf:"Dieta blanda, evitar cítricos, compresas frías/tibias.",qh:"Aislamiento por 9 días.",ref:"Orquitis (dolor testicular), meningitis o pancreatitis."},
+  {id:"T9",cat:"Arbovirosis",t:"Dengue",ss:"Fiebre, cefalea, dolor retroocular, mialgias, artralgias, prueba de torniquete (+).",tf:"Acetaminofén. PROHIBIDO AAS y AINES.",fdv:"Acetaminofén: 10–15 mg/kg/dosis cada 6h, vía oral.",tnf:"Reposo bajo mosquitero, hidratación oral abundante.",qh:"Seguimiento diario de signos de alarma y hematocrito.",ref:"Sangrados, dolor abdominal intenso, vómitos persistentes, caída de presión."},
+  {id:"T10",cat:"Zoonosis",t:"Leptospirosis",ss:"Fiebre, escalofríos, cefalea, mialgias (pantorrillas), inyección conjuntival, ictericia.",tf:"Antibióticos.",fdv:"Amoxicilina: 500 mg cada 8h o Doxiciclina: 100 mg cada 12h, vía oral por 7 días.",tnf:"Reposo e hidratación.",qh:"Investigar exposición a ratas o aguas contaminadas.",ref:"Oliguria (poca orina), ictericia severa o hemoptisis."},
+  {id:"T11",cat:"Zoonosis",t:"Rabia",ss:"Mordedura de animal, hidrofobia, aerofobia, espasmos laríngeos, delirio.",tf:"Vacuna y suero antirrábico.",fdv:"Vacuna: 5 dosis (0, 3, 7, 14, 28 días) vía IM. Suero: 20–40 UI/kg infiltrado en la herida.",tnf:"Lavar herida con agua y jabón por 15 minutos.",qh:"Notificar. Observar animal por 10 días.",ref:"Mordeduras en cara, cuello o múltiples; animal silvestre o desaparecido."},
+  {id:"T12",cat:"Arbovirosis",t:"Chikungunya",ss:"Fiebre alta súbita, dolores articulares (artralgias) muy intensos, edema articular.",tf:"Acetaminofén.",fdv:"Acetaminofén: 500 mg–1 g cada 6h, vía oral.",tnf:"Reposo absoluto, abundantes líquidos.",qh:"Notificar. Control de mosquitos.",ref:"Recién nacidos, ancianos con comorbilidad o dolor intratable."},
+  {id:"T13",cat:"Respiratorio",t:"Influenza A H1N1",ss:"Fiebre, tos, dolor de garganta, rinorrea, dolores musculares y postración.",tf:"Oseltamivir (si aplica) y Acetaminofén.",fdv:"Acetaminofén: 500 mg cada 8h (adultos), vía oral. Oseltamivir: 75 mg cada 12h por 5 días si es de alto riesgo.",tnf:"Aislamiento, higiene de manos, hidratación.",qh:"Uso de mascarilla. Reposo.",ref:"Dificultad respiratoria, cianosis o alteración de conciencia."},
+  {id:"T14",cat:"Arbovirosis",t:"Zika",ss:"Exantema (rash) pruriginoso, conjuntivitis no purulenta, fiebre leve, cefalea.",tf:"Acetaminofén y Antihistamínicos.",fdv:"Acetaminofén: dosis estándar. Loratadina: 10 mg/día (adultos), vía oral.",tnf:"Reposo y líquidos.",qh:"Seguimiento estricto si es embarazada (riesgo de Microcefalia).",ref:"Debilidad muscular ascendente (Guillain-Barré)."},
+  {id:"T15",cat:"Infecciones Bucales",t:"Candidiasis Oral / Muguet",ss:"Placas blancas en lengua o mucosa (aspecto de leche cuajada).",tf:"Antifúngicos locales.",fdv:"Nistatina: 100,000 UI (1 ml) en cada lado de la boca 4 veces al día, vía tópica.",tnf:"Higiene de pezones y biberones.",qh:"En adultos, descartar inmunosupresión (VIH/Diabetes).",ref:"Si hay dolor al tragar (Candidiasis esofágica)."},
+  {id:"T16",cat:"Respiratorio",t:"Amigdalitis Estreptocócica",ss:"Dolor de garganta intenso, fiebre, adenopatías cervicales dolorosas, exudado purulento en amígdalas, ausencia de tos.",tf:"Antibióticos (Penicilinas).",fdv:"Penicilina G Benzatínica: \u003C30 kg: 600,000 UI; \u003E30 kg: 1,200,000 UI. Dosis única, vía IM profunda.",tnf:"Gárgaras de agua tibia con sal, abundantes líquidos, reposo.",qh:"Controlar la fiebre con acetaminofén. Reposo por 24h tras el antibiótico.",ref:"Dificultad para tragar saliva, estridor o sospecha de absceso periamigdalino."},
+  {id:"T17",cat:"Inmunoprevenibles",t:"Escarlatina",ss:"Fiebre, faringitis, lengua en fresa, exantema rojo puntiforme (piel de lija) que respeta el triángulo nasolabial.",tf:"Antibióticos.",fdv:"Penicilina V: 250–500 mg cada 8–12h por 10 días, vía oral. O Penicilina Benzatínica dosis única IM.",tnf:"Reposo, líquidos, evitar irritantes en la garganta.",qh:"Vigilar aparición de descamación en manos y pies tras una semana.",ref:"Signos de fiebre reumática o glomerulonefritis (orina oscura)."},
+  {id:"T18",cat:"Cardiovascular",t:"Fiebre Reumática",ss:"Antecedente de faringitis, dolor articular migratorio, fiebre, soplos cardiacos, nódulos subcutáneos.",tf:"Erradicación del estreptococo y antiinflamatorios.",fdv:"Penicilina G Benzatínica: 1.2 millones UI cada 21–28 días (profilaxis). Aspirina: 75–100 mg/kg/día (solo bajo vigilancia médica).",tnf:"Reposo absoluto en cama si hay carditis.",qh:"Notificar. Seguimiento estricto de la profilaxis por años.",ref:"Siempre referir al cardiólogo ante la sospecha inicial."},
+  {id:"T19",cat:"ORL",t:"Otitis Media Aguda",ss:"Dolor de oído (otalgia), irritabilidad, fiebre, tímpano abombado, rojo o con pérdida de movilidad.",tf:"Antibióticos y analgésicos.",fdv:"Amoxicilina: 80–90 mg/kg/día dividido en 2 dosis, vía oral por 7–10 días.",tnf:"No introducir objetos ni gotas caseras. Mantener el oído seco.",qh:"Revaluar en 72 horas. Si no mejora, cambiar antibiótico.",ref:"Parálisis facial, mastoiditis (inflamación detrás del oído) o perforación persistente."},
+  {id:"T20",cat:"Respiratorio",t:"Resfriado Común / Rinofaringitis",ss:"Rinorrea (moqueo), estornudos, tos leve, congestión nasal, fiebre baja.",tf:"Sintomático.",fdv:"Acetaminofén: 10–15 mg/kg cada 6h, vía oral.",tnf:"Limpieza nasal con suero fisiológico, abundantes líquidos, continuar alimentación.",qh:"Educar sobre signos de alarma de neumonía.",ref:"Si presenta dificultad respiratoria, ruidos en el pecho o fiebre \u003E5 días."},
+  {id:"T21",cat:"ORL",t:"Sinusitis Aguda",ss:"Congestión nasal persistente (\u003E10 días), dolor facial, rinorrea purulenta, tos nocturna.",tf:"Antibióticos y descongestionantes.",fdv:"Amoxicilina/Ácido Clavulánico: 80 mg/kg/día (niños) o 500/125 mg cada 8h (adultos), vía oral por 10–14 días.",tnf:"Inhalaciones de vapor, compresas tibias en la cara, lavado nasal.",qh:"Evaluar respuesta al tratamiento a los 5 días.",ref:"Edema palpebral, dolor de cabeza intenso o sospecha de complicación orbitaria."},
+  {id:"T22",cat:"Respiratorio",t:"Crup / Laringitis",ss:"Tos perruna (estridulosa), ronquera (disfonía), estridor inspiratorio.",tf:"Esteroides.",fdv:"Dexametasona: 0.15–0.6 mg/kg dosis única, vía oral o IM.",tnf:"Mantener al niño tranquilo, aire húmedo.",qh:"Observar por 2 horas tras la dosis de esteroide.",ref:"Estridor en reposo, tiraje intercostal, cianosis o agotamiento."},
+  {id:"T23",cat:"Respiratorio",t:"Bronquiolitis",ss:"Primer episodio de sibilancias en \u003C2 años, rinorrea previa, taquipnea, tiraje.",tf:"No se recomiendan antibióticos ni jarabes habitualmente.",fdv:"Salbutamol: (prueba terapéutica) 2 puff con espaciador, observar respuesta.",tnf:"Hidratación, fraccionar comidas, limpieza nasal, posición semisentada.",qh:"Monitorizar saturación de oxígeno si es posible.",ref:"Dificultad para succionar/beber, apnea, cianosis o saturación \u003C92%."},
+  {id:"T24",cat:"Respiratorio",t:"Neumonía Adquirida en la Comunidad",ss:"Tos, fiebre, respiración rápida (taquipnea), tiraje subcostal, quejido respiratorio.",tf:"Antibióticos.",fdv:"Amoxicilina: 80–90 mg/kg/día en 2 dosis, vía oral por 7–10 días. (Adultos: 1 g cada 8h).",tnf:"Hidratación, control térmico, alimentación.",qh:"Cita de seguimiento en 48 horas.",ref:"Vómito de todo lo que ingiere, convulsiones, letargia o cianosis."},
+  {id:"T25",cat:"Respiratorio",t:"Asma Bronquial - Mantenimiento",ss:"Tos seca recurrente, sibilancias, opresión en el pecho, dificultad respiratoria.",tf:"Broncodilatadores y esteroides inhalados.",fdv:"Salbutamol: 2 puff SOS (crisis). Beclometasona o Fluticasona: según severidad, vía inhalatoria (uso diario).",tnf:"Evitar humo de tabaco, polvo, mascotas y desencadenantes.",qh:"Enseñar técnica correcta de inhalación con espaciador.",ref:"Asma no controlada con dosis medias o crisis frecuentes."},
+  {id:"T25-2",cat:"Respiratorio",t:"Crisis Asmática Aguda",ss:"Sibilancias intensas, tiraje intercostal, uso de músculos accesorios, dificultad para hablar.",tf:"Broncodilatadores y esteroides.",fdv:"Salbutamol (solución nebulizar): 0.5 ml en 2.5 ml de solución salina cada 20 min por 3 dosis. Si no mejora: Hidrocortisona IV.",tnf:"Evaluar uso de músculos accesorios. Mantener posición semisentada.",qh:"Evaluar respuesta tras cada nebulización. Cronometrar la duración de la crisis.",ref:"Si no mejora tras 3 nebulizaciones, iniciar Hidrocortisona IV y referir urgente."},
+  {id:"T26",cat:"Respiratorio",t:"Tuberculosis Pulmonar",ss:"Tos y expectoración \u003E15 días, fiebre vespertina, sudoración nocturna, hemoptisis, pérdida de peso.",tf:"Isoniacida (H), Rifampicina (R), Pirazinamida (Z), Etambutol (E).",fdv:"Esquema DOTS: Fase inicial (2 meses HRZE) y Fase continuación (4 meses HR). Vía oral, supervisado.",tnf:"Ventilación de la vivienda, buena nutrición.",qh:"Baciloscopias mensuales, estudio de contactos (investigar a la familia). Prueba de VIH.",ref:"Reacciones adversas graves, TB extrapulmonar o VIH positivo."},
+  {id:"T27",cat:"ITS",t:"Uretritis / Secreción Uretral",ss:"Salida de pus por el meato urinario, ardor al orinar (disuria), picazón.",tf:"Manejo sindrómico (cubre Gonococo y Clamidia).",fdv:"Ciprofloxacina: 500 mg + Azitromicina: 1 g. Ambos en dosis única, vía oral.",tnf:"Abstinencia sexual hasta curar, uso de condón.",qh:"Tratar a la pareja sexual. Entrega de condones.",ref:"No mejoría tras 7 días o dolor testicular intenso."},
+  {id:"T28",cat:"ITS",t:"Sífilis Temprana",ss:"Úlcera indolora (chancro), erupción palmo-plantar, adenopatías.",tf:"Penicilina.",fdv:"Penicilina G Benzatínica: 2.4 millones UI, dosis única, vía IM.",tnf:"Educación sobre ITS, entrega de condones.",qh:"Notificar. VDRL de seguimiento a los 3, 6 y 12 meses.",ref:"Alergia a penicilina en embarazadas o sospecha de neurosífilis."},
+  {id:"T29",cat:"ITS",t:"Chancro Blando",ss:"Úlceras genitales dolorosas, con bordes irregulares, a menudo con ganglio inguinal supurando (bubón).",tf:"Antibióticos.",fdv:"Azitromicina: 1 g dosis única, vía oral. O Ceftriaxona: 250 mg IM dosis única.",tnf:"Lavado de las úlceras con agua y jabón.",qh:"Tratar a la pareja. Consejería sobre VIH.",ref:"Falta de respuesta tras 7 días."},
+  {id:"T30",cat:"ITS",t:"Herpes Genital",ss:"Vesículas agrupadas (racimo) sobre base roja, muy dolorosas, que se rompen formando úlceras pequeñas.",tf:"Antivirales.",fdv:"Aciclovir: 400 mg cada 8h por 7–10 días, vía oral.",tnf:"Mantener la zona limpia y seca.",qh:"Explicar que el virus permanece y puede haber recurrencias.",ref:"Embarazadas en el tercer trimestre (riesgo para el parto)."},
+  {id:"T31",cat:"ITS",t:"Linfogranuloma Venéreo",ss:"Pápula transitoria, seguida de adenopatía inguinal dolorosa (puede formar fístulas).",tf:"Antibióticos.",fdv:"Doxiciclina: 100 mg cada 12h por 21 días, vía oral.",tnf:"Compresas tibias en los ganglios inflamados.",qh:"Seguimiento hasta la curación clínica.",ref:"Necesidad de drenaje quirúrgico de ganglios."},
+  {id:"T32",cat:"ITS",t:"Gonorrea",ss:"Secreción uretral purulenta (amarillo-verdosa), dolor al orinar (disuria), inflamación del meato urinario.",tf:"Antibióticos de dosis única.",fdv:"Ciprofloxacina: 500 mg dosis única, vía oral. (Si coinfección con Clamidia, añadir Azitromicina 1 g).",tnf:"Abstinencia sexual hasta completar el tratamiento; uso de condón.",qh:"Tratar a todas las parejas sexuales recientes. Notificación obligatoria (EPI-1).",ref:"Si no hay mejoría tras el tratamiento o si presenta epididimitis o dolor pélvico inflamatorio."},
+  {id:"T33",cat:"ITS",t:"Vaginitis / Vaginosis Bacteriana",ss:"Flujo vaginal anormal (blanco o grisáceo), olor fétido (a pescado), picazón o irritación vaginal.",tf:"Antibióticos específicos para anaerobios.",fdv:"Metronidazol: 500 mg cada 12h por 7 días, vía oral. O 2 g en dosis única.",tnf:"Evitar duchas vaginales y ropa interior ajustada o sintética.",qh:"No es necesario tratar a la pareja de forma rutinaria si no hay síntomas.",ref:"Embarazadas con síntomas persistentes o recurrencia frecuente."},
+  {id:"T34",cat:"ITS",t:"Tricomoniasis Vaginal",ss:"Flujo abundante, espumoso, amarillo-verdoso y de mal olor. Cérvix con aspecto de 'fresa'.",tf:"Antiprotozoarios.",fdv:"Metronidazol: 2 g en dosis única, vía oral.",tnf:"Evitar el consumo de alcohol durante el tratamiento (efecto antabús).",qh:"Tratar obligatoriamente a la pareja sexual.",ref:"Casos resistentes al tratamiento habitual."},
+  {id:"T35",cat:"ITS",t:"Candidiasis Vaginal",ss:"Flujo blanco espeso (como leche cortada), prurito (picazón) intenso, enrojecimiento vulvar.",tf:"Antifúngicos.",fdv:"Clotrimazol: óvulos de 100 mg (1 diario por 7 días) o 500 mg (dosis única), vía vaginal. O Fluconazol: 150 mg dosis única oral.",tnf:"Mantener la zona seca, usar ropa de algodón.",qh:"Investigar factores predisponentes (diabetes, uso de antibióticos).",ref:"Candidiasis recurrente (más de 4 episodios al año)."},
+  {id:"T36",cat:"ITS",t:"Enfermedad Pélvica Inflamatoria (EPI)",ss:"Dolor en abdomen bajo, flujo vaginal, dolor durante el coito (dispareunia), fiebre.",tf:"Combinación de antibióticos de amplio espectro.",fdv:"Ceftriaxona: 250 mg IM (dosis única) + Doxiciclina: 100 mg cada 12h por 14 días (VO) + Metronidazol: 500 mg cada 12h por 14 días (VO).",tnf:"Reposo relativo, evitar relaciones sexuales hasta terminar el esquema.",qh:"Evaluar en 48–72 horas para asegurar mejoría clínica.",ref:"Dolor severo, náuseas/vómitos, embarazo o falta de respuesta al tratamiento oral."},
+  {id:"T37",cat:"Urológico",t:"Cistitis / Infección Urinaria Baja",ss:"Ardor al orinar (disuria), orinar frecuentemente en poca cantidad (polaquiuria), orina turbia, ausencia de fiebre.",tf:"Antibióticos urinarios.",fdv:"Ciprofloxacina: 500 mg cada 12h por 5–10 días, vía oral (adultos). Amoxicilina: 15 mg/kg cada 8h por 7 días (niños/embarazadas).",tnf:"Aumentar la ingesta de líquidos (3–4 litros al día).",qh:"Reevaluar al 3er día. Si no mejora, reconsiderar diagnóstico.",ref:"Hematuria persistente, sospecha de cálculos, cistitis recurrente o TB renal."},
+  {id:"T38",cat:"Urológico",t:"Prostatitis Aguda",ss:"Fiebre, escalofríos, dolor perineal/rectal, dificultad para orinar.",tf:"Antibióticos de larga duración.",fdv:"Ciprofloxacina: 500 mg cada 12h por 28 días, vía oral.",tnf:"Reposo, hidratación, evitar alcohol y comidas picantes.",qh:"El tacto rectal está CONTRAINDICADO en fase aguda por riesgo de bacteriemia.",ref:"Retención aguda de orina o sospecha de absceso prostático."},
+  {id:"T39",cat:"Urológico",t:"Orquitis / Epididimitis",ss:"Dolor testicular intenso, hinchazón del escroto, enrojecimiento, fiebre.",tf:"Antibióticos según sospecha (ITS o bacterias urinarias).",fdv:"Ceftriaxona: 250 mg IM + Doxiciclina: 100 mg cada 12h por 10 días (si es por ITS).",tnf:"Soporte escrotal (suspensorio), reposo, hielo local inicial.",qh:"Descartar torsión testicular (emergencia quirúrgica).",ref:"Si hay sospecha de torsión (dolor súbito muy intenso) o no hay mejoría."},
+  {id:"T40",cat:"Urológico",t:"Infección de Vías Urinarias en el Niño",ss:"Fiebre sin causa aparente, irritabilidad, falta de apetito, orina con mal olor.",tf:"Antibióticos según peso.",fdv:"Amoxicilina/Clavulánico: 40 mg/kg/día en 2–3 dosis, vía oral por 7–10 días.",tnf:"Hidratación adecuada, higiene perineal correcta.",qh:"Realizar cultivo de orina. Investigar malformaciones si es recurrente.",ref:"Menores de 3 meses, deshidratación o sospecha de pielonefritis."},
+  {id:"T41",cat:"Urológico",t:"Pielonefritis Aguda",ss:"Fiebre alta, escalofríos, dolor en la espalda (fosa renal), náuseas, vómitos.",tf:"Antibióticos sistémicos.",fdv:"Ciprofloxacina: 500 mg cada 12h por 14 días (adultos).",tnf:"Hidratación abundante (si tolera la vía oral).",qh:"Control de signos vitales y estado de hidratación.",ref:"Embarazadas, vómitos persistentes, sospecha de sepsis o dolor intratable."},
+  {id:"T42",cat:"Parasitosis",t:"Parasitosis Intestinal - General",ss:"Dolor abdominal, diarrea, palidez, falta de apetito, a veces expulsión de parásitos.",tf:"Antihelmínticos de amplio espectro.",fdv:"Albendazol: 400 mg dosis única, vía oral (adultos y niños \u003E2 años).",tnf:"Lavado de manos, hervir el agua, lavar bien frutas y vegetales.",qh:"Realizar examen coprológico si es posible para tratamiento específico.",ref:"Obstrucción intestinal por parásitos o anemia severa secundaria."},
+  {id:"T43",cat:"Parasitosis",t:"Amebiasis",ss:"Diarrea con sangre y moco (disentería), dolor abdominal, pujo y tenesmo.",tf:"Amebicidas.",fdv:"Metronidazol: 30–50 mg/kg/día dividido en 3 dosis por 7–10 días, vía oral.",tnf:"Rehidratación oral (SRO) si hay diarrea.",qh:"Higiene estricta de alimentos y manos.",ref:"Sospecha de absceso hepático (dolor en cuadrante superior derecho y fiebre)."},
+  {id:"T44",cat:"Parasitosis",t:"Esquistosomiasis / Bilharzia",ss:"Dermatitis (picazón al contacto con agua), fiebre, dolor abdominal, orina o heces con sangre (fase crónica).",tf:"Antiparasitario específico.",fdv:"Praziquantel: 40–60 mg/kg dosis única, vía oral.",tnf:"Evitar bañarse en ríos o lagunas de agua dulce estancada.",qh:"Investigar procedencia geográfica (zonas endémicas).",ref:"Signos de hipertensión portal (abdomen hinchado)."},
+  {id:"T45",cat:"Parasitosis",t:"Giardiasis",ss:"Diarrea crónica, heces grasosas (esteatorrea), distensión abdominal, gases, pérdida de peso.",tf:"Antiprotozoarios.",fdv:"Metronidazol: 15–30 mg/kg/día en 3 dosis por 5–7 días, vía oral. O Tinidazol (dosis única).",tnf:"Hervir el agua de consumo obligatoriamente.",qh:"Tratar al grupo familiar si hay síntomas.",ref:"Malabsorción severa o falla en el crecimiento en niños."},
+  {id:"T46",cat:"Parasitosis",t:"Ascariasis",ss:"Expulsión de lombrices, tos y sibilancias (fase pulmonar), dolor abdominal, vómitos.",tf:"Antihelmínticos.",fdv:"Albendazol: 400 mg dosis única, vía oral.",tnf:"Cortar uñas, lavado de manos frecuente.",qh:"Educación sobre saneamiento ambiental.",ref:"Sospecha de obstrucción intestinal o migración biliar."},
+  {id:"T47",cat:"Parasitosis",t:"Estrongiloidiasis",ss:"Lesiones cutáneas (larva migrans), dolor abdominal, diarrea, tos.",tf:"Antihelmínticos potentes.",fdv:"Ivermectina: 200 mcg/kg dosis única (puede repetirse a las 2 semanas). O Albendazol por 3 días.",tnf:"Uso de calzado (la larva entra por la piel).",qh:"Especial cuidado en pacientes que usan esteroides (riesgo de hiperinfección).",ref:"Pacientes inmunosuprimidos con síntomas respiratorios o abdominales graves."},
+  {id:"T48",cat:"Parasitosis",t:"Oxiuriasis / Enterobiosis",ss:"Picazón anal intensa (prurito) que empeora por la noche, insomnio, irritabilidad, presencia de gusanos pequeños en la región perianal.",tf:"Antihelmínticos.",fdv:"Albendazol: 400 mg en dosis única (adultos y niños \u003E2 años), vía oral. Repetir la dosis a las 2 semanas.",tnf:"Lavado de manos, uñas cortas, lavado de ropa de cama con agua caliente.",qh:"Tratar a todo el grupo familiar simultáneamente para evitar reinfestación.",ref:"Si hay vulvovaginitis persistente en niñas o infecciones cutáneas por rascado."},
+  {id:"T49",cat:"Parasitosis",t:"Uncinariasis (Anquilostomiasis)",ss:"Picazón en el sitio de entrada (pies), dolor abdominal, diarrea y anemia ferropénica severa.",tf:"Antihelmínticos y suplemento de hierro.",fdv:"Albendazol: 400 mg dosis única, vía oral. Sulfato Ferroso: según grado de anemia.",tnf:"Uso obligatorio de calzado. Mejora del saneamiento ambiental.",qh:"Realizar hemograma para evaluar la severidad de la anemia.",ref:"Anemia severa (Hemoglobina \u003C7 g/dL) o insuficiencia cardiaca asociada a la anemia."},
+  {id:"T50",cat:"Parasitosis",t:"Teniasis",ss:"Expulsión de segmentos del parásito (proglótides) en las heces, dolor abdominal leve, náuseas, cambios en el apetito.",tf:"Antihelmínticos específicos.",fdv:"Praziquantel: 5–10 mg/kg en dosis única, vía oral. Alternativa: Albendazol 400 mg por 3 días.",tnf:"Cocción adecuada de carnes (cerdo y res), lavado de manos.",qh:"Educación sobre el ciclo de vida del parásito para evitar la cisticercosis.",ref:"Si hay sospecha de complicaciones extraintestinales."},
+  {id:"T51",cat:"Parasitosis",t:"Cisticercosis",ss:"Nódulos bajo la piel, dolor de cabeza, convulsiones, alteraciones visuales (según localización de los quistes).",tf:"Antiparasitarios y esteroides.",fdv:"Albendazol: 15 mg/kg/día por 8–15 días. Dexametasona: para disminuir la inflamación cerebral.",tnf:"Higiene estricta de alimentos y manos.",qh:"Evaluar si hay síntomas neurológicos (Neurocisticercosis).",ref:"Siempre referir al 2do o 3er nivel para TAC y manejo especializado."},
+  {id:"T52",cat:"Parasitosis",t:"Fascioliasis",ss:"Dolor en el lado derecho del abdomen (hígado), fiebre, urticaria, ictericia leve.",tf:"Antiparasitario específico.",fdv:"Triclabendazol: 10 mg/kg en dosis única (o 2 dosis), vía oral.",tnf:"Evitar el consumo de berros o plantas acuáticas crudas de zonas ganaderas.",qh:"Realizar pruebas de función hepática.",ref:"Obstrucción biliar o ictericia obstructiva."},
+  {id:"T53",cat:"Dermatología",t:"Celulitis",ss:"Piel roja, caliente, hinchada y dolorosa, con bordes mal definidos. Puede haber fiebre.",tf:"Antibióticos sistémicos.",fdv:"Dicloxacilina: 500 mg cada 6h por 7–10 días (adultos), vía oral. Cefalexina: 50 mg/kg/día (niños).",tnf:"Reposo, elevación del miembro afectado, compresas frías/tibias.",qh:"Marcar con lapicero el borde del enrojecimiento para vigilar si progresa o retrocede.",ref:"Progresión rápida, compromiso de la cara, diabetes descompensada o signos de sepsis."},
+  {id:"T54",cat:"Dermatología",t:"Erisipela",ss:"Placa roja brillante, elevada, con bordes bien definidos y muy dolorosa. Suele afectar piernas o cara.",tf:"Antibióticos (Penicilinas).",fdv:"Penicilina G Benzatínica: 1.2 millones UI, vía IM. O Penicilina V oral por 10 días.",tnf:"Reposo, cura de la puerta de entrada (hongos en pies, heridas).",qh:"Control térmico si hay fiebre alta.",ref:"Si afecta el área ocular o si no hay mejoría en 48 horas."},
+  {id:"T55",cat:"Dermatología",t:"Absceso Cutáneo",ss:"Acumulación de pus bajo la piel, dolor palpitante, zona roja y con fluctuación (se siente líquido al presionar).",tf:"Antibióticos (si hay celulitis circundante).",fdv:"Dicloxacilina: 500 mg cada 6h, vía oral.",tnf:"Incisión y drenaje (tratamiento principal). Compresas tibias para favorecer la maduración.",qh:"Realizar el drenaje bajo técnica aséptica y dejar drenar completamente.",ref:"Abscesos profundos, en la cara (triángulo de la muerte), o en áreas perianales/axilares extensas."},
+  {id:"T56",cat:"Dermatología",t:"Forunculosis",ss:"Infección profunda del folículo piloso ('nacido'), nódulo rojo y doloroso que termina drenando pus y un 'clavo' central.",tf:"Antibióticos tópicos y/o orales.",fdv:"Mupirocina al 2%: aplicada tópicamente. Dicloxacilina oral si son múltiples.",tnf:"No exprimir. Higiene con jabón antiséptico.",qh:"Investigar diabetes si los episodios son recurrentes.",ref:"Forúnculos múltiples (ántrax) o complicaciones sistémicas."},
+  {id:"T57",cat:"Emergencias",t:"Ántrax / Carbunco Cutáneo",ss:"Pápula que se convierte en una ampolla y luego en una úlcera con una costra negra central (escara) indolora.",tf:"Antibióticos potentes.",fdv:"Ciprofloxacina: 500 mg cada 12h por 60 días (si es por exposición), vía oral.",tnf:"No manipular la lesión.",qh:"Notificación obligatoria inmediata. Investigar contacto con animales o cueros.",ref:"Siempre referir para confirmación y manejo por riesgo biológico."},
+  {id:"T58",cat:"Emergencias",t:"Tétanos",ss:"Rigidez muscular, espasmos dolorosos (risa sardónica), dificultad para abrir la boca (trismo), arqueamiento del cuerpo (opistótonos).",tf:"Inmunoglobulina, antibióticos y sedantes.",fdv:"Inmunoglobulina Humana Antitetánica: 3,000–6,000 UI, vía IM. Diazepam para espasmos. Penicilina G.",tnf:"Limpieza profunda de la herida, ambiente oscuro y silencioso.",qh:"Mantener vía aérea despejada. Iniciar esquema de vacunación.",ref:"Urgencia absoluta. Trasladar a cuidados intensivos inmediatamente."},
+  {id:"T59",cat:"Neurológico",t:"Meningitis Bacteriana - Adulto",ss:"Fiebre alta, rigidez de nuca, cefalea intensa, vómitos, alteración de la conciencia.",tf:"Antibióticos IV inmediatos.",fdv:"Ceftriaxona: 2 g cada 12h, vía IV. Dexametasona: 10 mg cada 6h (antes o con el antibiótico).",tnf:"Posición de seguridad, monitoreo de signos vitales.",qh:"Estabilizar y realizar punción lumbar si es posible antes de referir.",ref:"Urgente a tercer nivel."},
+  {id:"T60",cat:"Neurológico",t:"Meningitis Bacteriana - Niño",ss:"Fiebre, irritabilidad, abombamiento de la fontanela (en lactantes), vómitos, rigidez de nuca.",tf:"Antibióticos IV.",fdv:"Ceftriaxona: 100 mg/kg/día IV.",tnf:"Control estricto de líquidos y temperatura.",qh:"Notificación inmediata. Quimioprofilaxis a contactos si es por Meningococo o Haemophilus.",ref:"Urgencia médica. Trasladar de inmediato tras primera dosis de antibiótico."},
+  {id:"T61",cat:"Emergencias",t:"Meningococcemia",ss:"Fiebre de inicio súbito, manchas moradas/rojas en la piel (púrpura/petequias) que NO desaparecen al presionar, shock.",tf:"Antibióticos IV.",fdv:"Penicilina G Sódica: 250,000 UI/kg/día IV. O Ceftriaxona.",tnf:"Manejo de shock con líquidos IV.",qh:"Notificación inmediata. Tratamiento preventivo a familiares (Rifampicina).",ref:"Emergencia. Riesgo de muerte en pocas horas."},
+  {id:"T62",cat:"Neurológico",t:"Encefalitis Viral",ss:"Fiebre, cefalea, confusión, cambios de personalidad, convulsiones, parálisis.",tf:"Antivirales (según sospecha) y soporte.",fdv:"Aciclovir: 10 mg/kg cada 8h IV (si se sospecha Herpes).",tnf:"Manejo de la fiebre y protección de la vía aérea.",qh:"Diferenciar de meningitis bacteriana.",ref:"Siempre referir para cuidados intensivos."},
+  {id:"T63",cat:"Neurológico",t:"Parálisis Facial Periférica (Bell)",ss:"Desviación de la boca, imposibilidad de cerrar un ojo, pérdida de arrugas en la frente de un solo lado.",tf:"Esteroides y protección ocular.",fdv:"Prednisona: 1 mg/kg/día por 5–10 días, vía oral.",tnf:"Uso de parche ocular nocturno, lágrimas artificiales, ejercicios faciales.",qh:"Descartar causa central (ACV): en Bell el paciente NO puede arrugar la frente.",ref:"Si no hay mejoría en 3 semanas o si hay otros signos neurológicos."},
+  {id:"T64",cat:"Oftalmología",t:"Conjuntivitis Bacteriana",ss:"Ojo rojo, sensación de cuerpo extraño, secreción purulenta (amarillenta o verdosa) que pega los párpados al despertar.",tf:"Antibióticos tópicos.",fdv:"Cloranfenicol o Tobramicina: 1–2 gotas cada 4–6 horas por 7 días, vía oftálmica.",tnf:"Lavado frecuente de manos, compresas de agua limpia, no compartir toallas.",qh:"Limpiar el ojo de adentro hacia afuera antes de aplicar las gotas.",ref:"Dolor ocular intenso, pérdida de visión o si no mejora en 48 horas."},
+  {id:"T65",cat:"Oftalmología",t:"Conjuntivitis Viral",ss:"Ojo rojo, lagrimeo abundante (secreción acuosa), suele acompañar a un resfriado. Muy contagiosa.",tf:"No requiere antibióticos. Lágrimas artificiales para el confort.",fdv:"Lágrimas artificiales: 1 gota cada 4–6 horas, vía oftálmica.",tnf:"Compresas frías, higiene estricta de manos.",qh:"Explicar que el cuadro dura de 1 a 2 semanas.",ref:"Si aparece opacidad en la córnea o fotofobia extrema."},
+  {id:"T66",cat:"Oftalmología",t:"Orzuelo",ss:"Protuberancia roja y dolorosa en el borde del párpado (parecido a un granito).",tf:"Ungüento antibiótico.",fdv:"Terramicina oftálmica: aplicar una pequeña cantidad 3 veces al día.",tnf:"Compresas de agua tibia por 10–15 minutos, 4 veces al día.",qh:"No intentar exprimirlo.",ref:"Si la inflamación se extiende a todo el párpado (celulitis preseptal)."},
+  {id:"T67",cat:"Oftalmología",t:"Chalazión",ss:"Bulto duro en el párpado, generalmente no doloroso, de crecimiento lento.",tf:"Generalmente no responde a antibióticos.",fdv:"No aplica inicialmente.",tnf:"Masaje suave tras compresas tibias.",qh:"Explicar que es una glándula obstruida, no una infección activa.",ref:"Si afecta la visión por presión sobre el globo ocular o por estética (requiere cirugía menor)."},
+  {id:"T68",cat:"Oftalmología",t:"Glaucoma Agudo de Ángulo Cerrado",ss:"Dolor ocular súbito y violento, ojo muy rojo, visión borrosa (ve halos de colores), náuseas y vómitos. El ojo se siente duro como una piedra.",tf:"Hipotensores oculares.",fdv:"Timolol 0.5%: 1 gota de inmediato. Acetazolamida: 250–500 mg vía oral (si está disponible).",tnf:"Mantener al paciente en reposo.",qh:"Emergencia oftalmológica.",ref:"Referir urgente. Riesgo de ceguera permanente en pocas horas."},
+  {id:"T69",cat:"Oftalmología",t:"Cuerpo Extraño Ocular",ss:"Sensación de arena, lagrimeo, dolor al parpadear, ojo rojo.",tf:"Antibiótico profiláctico tras retiro.",fdv:"Gentamicina oftálmica: 1 gota cada 6 horas por 3 días.",tnf:"Irrigación profusa con solución salina.",qh:"Localizar el cuerpo extraño. Si está clavado, NO intentar retirarlo.",ref:"Si el objeto está incrustado en la córnea o si tras el retiro persiste el dolor intenso."},
+  {id:"T70",cat:"Oftalmología",t:"Catarata",ss:"Pérdida progresiva y lenta de la visión, visión nublada, pupila que se ve blanca o gris.",tf:"Ninguno.",fdv:"No aplica.",tnf:"Uso de lentes de sol para protección.",qh:"Evaluar agudeza visual.",ref:"Siempre referir a oftalmología para evaluación quirúrgica."},
+  {id:"T71",cat:"Dermatología",t:"Impétigo",ss:"Vesículas que se rompen formando costras color miel (melicéricas). Muy común en niños.",tf:"Antibióticos tópicos y/o orales.",fdv:"Mupirocina 2%: 3 veces al día por 7 días. Dicloxacilina: 25–50 mg/kg/día si es extenso.",tnf:"Lavado con agua y jabón, remover costras suavemente.",qh:"Cortar uñas para evitar que se propague al rascarse.",ref:"Casos bullosos (ampollas grandes) extensos o falta de respuesta."},
+  {id:"T72",cat:"Dermatología",t:"Tinea Corporis / Tiña",ss:"Placas rojas en forma de anillo con bordes elevados y centro más claro, pican (prurito).",tf:"Antifúngicos tópicos.",fdv:"Clotrimazol o Terbinafina en crema: aplicar 2 veces al día por 2–3 semanas, vía tópica.",tnf:"Mantener la piel seca, evitar compartir ropa.",qh:"El tratamiento debe continuar una semana después de que desaparezca la lesión.",ref:"Si no responde al tratamiento tópico o es muy extensa."},
+  {id:"T73",cat:"Dermatología",t:"Tinea Capitis / Tiña de la Cabeza",ss:"Zonas sin pelo (alopecia), descamación, a veces inflamación severa (Querion de Celso).",tf:"Antifúngicos orales (los tópicos no funcionan aquí).",fdv:"Griseofulvina: 10–20 mg/kg/día por 6–8 semanas, vía oral.",tnf:"Lavado frecuente del cabello, no compartir peines o gorras.",qh:"El medicamento debe tomarse con alimentos grasos (leche, queso) para absorberse mejor.",ref:"Querion de Celso (zona muy inflamada y con pus) por riesgo de cicatriz permanente."},
+  {id:"T74",cat:"Dermatología",t:"Tiña Pedis / Pie de Atleta",ss:"Picazón, descamación y mal olor entre los dedos de los pies o en la planta.",tf:"Antifúngicos tópicos.",fdv:"Clotrimazol crema: 2 veces al día por 4 semanas.",tnf:"Secar bien entre los dedos, usar calcetines de algodón, usar calzado ventilado.",qh:"Aplicar polvos secantes si hay mucha sudoración.",ref:"Si se complica con celulitis (hinchazón y calor en el pie)."},
+  {id:"T75",cat:"Dermatología",t:"Varicela",ss:"Fiebre, luego ampollas pequeñas ('gotas de rocío') que pican y aparecen en oleadas.",tf:"Sintomático.",fdv:"Acetaminofén: dosis habitual. Loratadina: para el picor.",tnf:"Baños con jabón suave, uñas cortas, NO usar aspirina.",qh:"Aislamiento hasta que todas las lesiones sean costras.",ref:"Neumonía, encefalitis o infección bacteriana de la piel severa."},
+  {id:"T76",cat:"Dermatología",t:"Escabiosis / Sarna",ss:"Picazón intensa nocturna, surcos entre los dedos, muñecas y genitales.",tf:"Escabicidas.",fdv:"Permetrina 5%: aplicar del cuello hacia abajo, dejar 8–12h y lavar. Repetir a los 7 días. Si es muy severo: Ivermectina oral (200 mcg/kg).",tnf:"Lavar toda la ropa y sábanas con agua caliente el mismo día del tratamiento.",qh:"Tratar a todos los convivientes aunque no tengan picazón.",ref:"Sarna costrosa (noruega) en pacientes inmunosuprimidos."},
+  {id:"T77",cat:"Dermatología",t:"Pediculosis / Piojos",ss:"Picazón en el cuero cabelludo, presencia de liendres (huevitos blancos pegados al pelo).",tf:"Pediculicidas.",fdv:"Permetrina 1% (loción/champú): aplicar 10 min y lavar. Repetir a los 7 días.",tnf:"Uso de peine fino (patonera) para retirar liendres.",qh:"Revisar a los contactos escolares y familiares.",ref:"Si hay infecciones severas por rascado."},
+  {id:"T78",cat:"Dermatología",t:"Dermatitis del Pañal",ss:"Enrojecimiento en el área que cubre el pañal, irritabilidad del bebé.",tf:"Cremas barrera.",fdv:"Óxido de Zinc: aplicar en cada cambio de pañal.",tnf:"Cambios frecuentes de pañal, dejar al bebé sin pañal ratos largos, limpiar con agua.",qh:"Si hay puntitos rojos intensos, sospechar hongo y usar Clotrimazol.",ref:"Si no mejora en 3 días o aparecen ampollas/úlceras."},
+  {id:"T79",cat:"Dermatología",t:"Urticaria Aguda",ss:"Habones (ronchas) rojas que pican mucho, aparecen y desaparecen rápido.",tf:"Antihistamínicos.",fdv:"Loratadina: 10 mg/día (adultos) o Cetirizina 5–10 mg/día, vía oral.",tnf:"Identificar y evitar el desencadenante (comida, medicamento, picadura).",qh:"Vigilar si hay dificultad para respirar o hinchazón de lengua/labios.",ref:"Si hay signos de anafilaxia (dificultad respiratoria, caída de presión)."},
+  {id:"T80",cat:"Dermatología",t:"Acné Juvenil",ss:"Comedones (puntos negros y blancos), pápulas, pústulas y en ocasiones nódulos en cara, espalda y pecho.",tf:"Queratolíticos y antibióticos tópicos.",fdv:"Peróxido de Benzoilo al 5%: aplicar por las noches. Clindamicina gel: aplicar 2 veces al día, vía tópica.",tnf:"Lavado suave de la cara 2 veces al día, no exprimir las lesiones, evitar cremas grasosas.",qh:"Explicar que el tratamiento tarda de 4 a 8 semanas en mostrar mejoría.",ref:"Acné severo (quístico) que deja cicatrices o falta de respuesta al tratamiento básico."},
+  {id:"T81",cat:"Dermatología",t:"Dermatitis Seborreica",ss:"Escamas amarillentas y grasosas sobre zonas rojas en cuero cabelludo ('caspa'), cejas o surcos de la nariz.",tf:"Antifúngicos y antiinflamatorios tópicos.",fdv:"Ketoconazol al 2% (champú o crema): usar 2–3 veces por semana. Hidrocortisona al 1%.",tnf:"Lavado frecuente de las zonas afectadas.",qh:"Explicar que es una condición crónica que puede tener brotes.",ref:"Casos muy extensos o que no responden al ketoconazol."},
+  {id:"T82",cat:"Dermatología",t:"Alopecia Areata",ss:"Pérdida de cabello en parches circulares lisos, sin inflamación ni descamación previa.",tf:"Corticosteroides.",fdv:"Clobetasol propionato: aplicar 2 veces al día por tiempo limitado, vía tópica.",tnf:"Apoyo emocional (el estrés suele ser un factor).",qh:"Diferenciar de la tiña de la cabeza (la alopecia areata es lisa).",ref:"Pérdida total del cabello o falta de repoblación tras 3 meses."},
+  {id:"T83",cat:"Dermatología",t:"Vitiligo",ss:"Manchas blancas (despigmentadas) bien definidas, habitualmente simétricas.",tf:"Esteroides de alta potencia o inmunomoduladores.",fdv:"Betametasona crema: aplicación dirigida por el especialista.",tnf:"Protección solar estricta en las manchas blancas (se queman fácilmente).",qh:"Brindar apoyo psicológico por el impacto estético.",ref:"Siempre referir a dermatología para confirmación y tratamiento especializado."},
+  {id:"T84",cat:"Parasitosis",t:"Larva Migrans Cutánea",ss:"Línea roja elevada y tortuosa (serpiginosa) que avanza en la piel, con picazón muy intensa.",tf:"Antiparasitarios.",fdv:"Albendazol: 400 mg al día por 3 a 5 días, vía oral.",tnf:"No caminar descalzo en arena o tierra donde defequen perros/gatos.",qh:"Tranquilizar al paciente explicando que el parásito morirá con el fármaco.",ref:"Infección bacteriana secundaria severa."},
+  {id:"T85",cat:"Cardiovascular",t:"Insuficiencia Cardíaca Congestiva",ss:"Dificultad para respirar al acostarse (ortopnea), fatiga, hinchazón de pies (edema), ruidos en pulmones (crepitantes).",tf:"Diuréticos e inhibidores de la enzima convertidora (IECA).",fdv:"Furosemida: 20–40 mg/día. Enalapril: 5–10 mg cada 12–24h, vía oral.",tnf:"Restricción de sal en la dieta, control de peso diario, reposo con cabecera elevada.",qh:"Control estricto de la presión arterial y frecuencia cardíaca.",ref:"Dificultad respiratoria en reposo, edema agudo de pulmón o arritmias nuevas."},
+  {id:"T86",cat:"Cardiovascular",t:"Hipertensión Arterial - Crónica",ss:"Presión arterial ≥ 140/90 mmHg en varias tomas. A menudo asintomática.",tf:"Antihipertensivos.",fdv:"Enalapril: 5–20 mg/día. Hidroclorotiazida: 12.5–25 mg/día. Amlodipina: 5–10 mg/día. Vía oral.",tnf:"Dieta DASH (baja en sal, alta en frutas/vegetales), ejercicio 30 min/día, no fumar.",qh:"Seguimiento mensual. Evaluar daño en ojos y riñones anualmente.",ref:"Hipertensión resistente (3 fármacos sin éxito), sospecha de causa secundaria o embarazo."},
+  {id:"T87",cat:"Emergencias",t:"Crisis Hipertensiva",ss:"Presión \u003E180/120 mmHg. Si hay daño a órganos: dolor de pecho, confusión, visión borrosa.",tf:"Antihipertensivos de acción rápida.",fdv:"Captopril: 25 mg vía oral o sublingual (si es urgencia). Labetalol o Nitroglicerina IV (si es emergencia).",tnf:"Reposo en ambiente tranquilo.",qh:"Diferenciar entre Urgencia (sin daño a órganos) y Emergencia (con daño a órganos).",ref:"Emergencia hipertensiva siempre se refiere de inmediato por riesgo de ACV o infarto."},
+  {id:"T88",cat:"Cardiovascular",t:"Cardiopatía Isquémica / Angina",ss:"Dolor opresivo en el pecho que puede ir al brazo izquierdo o mandíbula, desencadenado por esfuerzo y que calma al reposar.",tf:"Nitratos, antiagregantes y betabloqueadores.",fdv:"Aspirina: 81–100 mg/día. Propranolol: 20–40 mg cada 12h. Nitroglicerina sublingual (en crisis).",tnf:"Dejar de fumar, dieta baja en grasas saturadas, evitar esfuerzos bruscos.",qh:"Realizar EKG. Controlar factores de riesgo (Diabetes/HTA).",ref:"Dolor que no calma con reposo (sospecha de Infarto) o angina de reciente comienzo."},
+  {id:"T89",cat:"Emergencias",t:"Infarto Agudo al Miocardio",ss:"Dolor de pecho intenso (\u003E20 min), sudoración fría, náuseas, sensación de muerte inminente.",tf:"Protocolo de urgencia (MONA).",fdv:"Aspirina: 325 mg masticada. Nitroglicerina: sublingual. Morfina: para el dolor. Oxígeno.",tnf:"Reposo absoluto, monitorización continua.",qh:"Canalizar vía, administrar aspirina, realizar EKG y activar sistema de traslado.",ref:"Emergencia absoluta. Traslado inmediato a centro con UCI/cardiología."},
+  {id:"T90",cat:"Cardiovascular",t:"Várices en Miembros Inferiores",ss:"Venas dilatadas y tortuosas, pesadez en las piernas que empeora al estar de pie, picazón.",tf:"Venotónicos (ayuda sintomática).",fdv:"Diosmina/Hesperidina: 500 mg cada 12h, vía oral.",tnf:"Uso de medias de compresión, elevar las piernas al descansar, evitar el sedentarismo.",qh:"Vigilar cambios de color en la piel (eccema venoso).",ref:"Úlceras venosas, trombosis superficial o sangrado de una várice."},
+  {id:"T91",cat:"Cardiovascular",t:"Tromboflebitis Superficial",ss:"Cordón venoso duro, rojo, caliente y muy doloroso en la pierna.",tf:"Antiinflamatorios y analgésicos.",fdv:"Ibuprofeno: 400 mg cada 8h, vía oral.",tnf:"Compresas tibias, reposo con pierna elevada, vendaje elástico suave.",qh:"Diferenciar de la Trombosis Venosa Profunda (TVP), donde toda la pierna se hincha.",ref:"Si la inflamación se acerca a la ingle o si hay sospecha de TVP."},
+  {id:"T92",cat:"Endocrinología",t:"Hipotiroidismo",ss:"Cansancio, intolerancia al frío, aumento de peso, estreñimiento, piel seca, pulso lento.",tf:"Reemplazo hormonal.",fdv:"Levotiroxina: 25–100 mcg/día en ayunas (30 min antes del desayuno), vía oral.",tnf:"Dieta equilibrada.",qh:"Control de TSH cada 6–8 semanas hasta ajustar la dosis.",ref:"Embarazadas, cardiopatía asociada o si no se logra control con dosis habituales."},
+  {id:"T93",cat:"Endocrinología",t:"Hipertiroidismo",ss:"Nerviosismo, pérdida de peso a pesar de comer mucho, intolerancia al calor, palpitaciones, ojos saltones (exoftalmos).",tf:"Antitiroideos y betabloqueadores.",fdv:"Metimazol: 10–20 mg/día. Propranolol: 10–40 mg cada 8h para palpitaciones. Vía oral.",tnf:"Reposo relativo, evitar estimulantes (café).",qh:"Vigilar efectos secundarios del metimazol (fiebre o dolor de garganta).",ref:"Siempre referir a Endocrinología para manejo definitivo (Yodo o Cirugía)."},
+  {id:"T94",cat:"Endocrinología",t:"Dislipidemia / Colesterol Alto",ss:"Generalmente asintomático. Puede haber xantomas (bolitas de grasa en piel) en casos severos.",tf:"Estatinas o Fibratos.",fdv:"Atorvastatina: 10–20 mg/noche. Gemfibrozilo: 600 mg cada 12h (si los triglicéridos están muy altos). Vía oral.",tnf:"Dieta baja en grasas animales, eliminar grasas trans, ejercicio aeróbico regular.",qh:"Control de perfil lipídico a los 3 meses del cambio de estilo de vida.",ref:"Dislipidemias familiares (valores muy altos) o falta de respuesta al tratamiento."},
+  {id:"T95",cat:"Endocrinología",t:"Diabetes Mellitus Tipo 2",ss:"Sed excesiva (polidipsia), aumento del apetito (polifagia), orinar mucho (poliuria), pérdida de peso y visión borrosa.",tf:"Hipoglucemiantes orales.",fdv:"Metformina: 500–850 mg con las comidas (máximo 2,550 mg/día). Glibenclamida: 5 mg/día inicial. Vía oral.",tnf:"Dieta baja en azúcares refinados, ejercicio regular (150 min/semana), cuidado diario de los pies.",qh:"Monitoreo de glucemia en ayunas y hemoglobina glicosilada (HbA1c).",ref:"Diabetes tipo 1, embarazo, pie diabético infectado o si no se alcanzan metas con fármacos orales."},
+  {id:"T96",cat:"Emergencias",t:"Hipoglucemia",ss:"Sudoración fría, temblor, hambre intensa, mareo, confusión o pérdida de conciencia en pacientes diabéticos.",tf:"Glucosa rápida.",fdv:"Dextrosa al 50%: 25–50 ml vía IV (si está inconsciente). Agua con azúcar o jugo: vía oral (si está consciente).",tnf:"Identificar la causa (no comer, exceso de ejercicio o dosis alta de fármaco).",qh:"Una vez recuperado, dar una comida completa (carbohidratos complejos).",ref:"Si la causa es el uso de sulfonilureas (riesgo de recaída) o si el paciente no despierta tras normalizar la glucosa."},
+  {id:"T97",cat:"Obstetricia",t:"Hemorragia Primera Mitad del Embarazo / Aborto",ss:"Sangrado vaginal y dolor abdominal en mujer con embarazo \u003C20 semanas.",tf:"Analgesia y líquidos.",fdv:"Solución Lactato Ringer: IV para mantener estabilidad. Inmunoglobulina Anti-D: si la madre es RH negativo.",tnf:"Reposo absoluto y ayuno (ante posible cirugía).",qh:"Examen pélvico con espéculo para ver si el cuello uterino está abierto.",ref:"Siempre referir para confirmación por sonografía y evacuación uterina si es necesario."},
+  {id:"T98",cat:"Obstetricia",t:"Preeclampsia / Eclampsia",ss:"Presión \u003E140/90 mmHg después de la semana 20, dolor de cabeza, visión de luces (fosfenos). Si hay convulsiones, es Eclampsia.",tf:"Anticonvulsivantes y antihipertensivos.",fdv:"Sulfato de Magnesio: 4 g IV (dosis de carga) seguido de 1 g/h. Hidralazina: 5 mg IV si la presión es muy alta.",tnf:"Reposo en decúbito lateral izquierdo, ambiente tranquilo.",qh:"Control de reflejos, respiración y diuresis (evitar toxicidad por magnesio).",ref:"Urgencia obstétrica. Referir de inmediato a hospital con UCI."},
+  {id:"T99",cat:"Obstetricia",t:"Hemorragia Postparto",ss:"Sangrado vaginal excesivo (\u003E500 ml) tras el parto, útero blando (atonía).",tf:"Uterotónicos.",fdv:"Oxitocina: 10–20 UI en suero IV. Misoprostol: 800 mcg vía rectal.",tnf:"Masaje uterino bimanual continuo.",qh:"Asegurar dos vías periféricas de grueso calibre y administrar líquidos.",ref:"Si el sangrado no cede con el masaje y la oxitocina inicial."},
+  {id:"T100",cat:"Obstetricia",t:"Infección Puerperal",ss:"Fiebre \u003E38°C tras el parto, dolor abdominal, loquios (sangrado postparto) con mal olor.",tf:"Antibióticos de amplio espectro.",fdv:"Clindamicina + Gentamicina vía IV.",tnf:"Hidratación y vigilancia de signos de shock séptico.",qh:"Fomentar la deambulación temprana y la higiene.",ref:"Sospecha de restos placentarios o si la fiebre persiste tras 48h de antibiótico."},
+  {id:"T101",cat:"Obstetricia",t:"Mastitis",ss:"Dolor, calor y enrojecimiento en un segmento de la mama en mujer lactante; puede haber fiebre.",tf:"Antibióticos.",fdv:"Dicloxacilina: 500 mg cada 6h por 10 días, vía oral.",tnf:"NO suspender la lactancia; vaciar el pecho frecuentemente, compresas tibias.",qh:"Asegurar técnica correcta de agarre del bebé para evitar grietas.",ref:"Si se forma un bulto con fluctuación (absceso mamario) que requiera drenaje."},
+  {id:"T102",cat:"Salud Mental",t:"Depresión",ss:"Tristeza persistente, pérdida de interés (anhedonia), cambios en el sueño y apetito, ideas de culpa o muerte.",tf:"Antidepresivos.",fdv:"Fluoxetina: 20 mg/día, vía oral por la mañana.",tnf:"Psicoterapia, apoyo familiar, higiene del sueño.",qh:"Evaluar riesgo de suicidio de forma directa.",ref:"Riesgo suicida, psicosis o falta de respuesta tras 6 semanas."},
+  {id:"T103",cat:"Salud Mental",t:"Trastorno de Ansiedad",ss:"Preocupación excesiva, palpitaciones, sudoración, sensación de falta de aire o nudo en la garganta.",tf:"Ansiolíticos (corto plazo) y antidepresivos.",fdv:"Diazepam: 5–10 mg SOS (crisis). Fluoxetina (mantenimiento).",tnf:"Técnicas de respiración y relajación.",qh:"Descartar causas físicas (ej. problemas de tiroides).",ref:"Ataques de pánico frecuentes que limitan la vida diaria."},
+  {id:"T104",cat:"Salud Mental",t:"Psicosis / Esquizofrenia",ss:"Alucinaciones (oír voces), delirios (creencias falsas), lenguaje desorganizado y conducta extraña.",tf:"Antipsicóticos.",fdv:"Haloperidol: 2.5–5 mg (según agitación). Risperidona: 1–2 mg/día inicial. Vía oral/IM.",tnf:"Entorno seguro, evitar confrontar los delirios del paciente.",qh:"Garantizar la seguridad del paciente y de terceros.",ref:"Primer episodio psicótico o agresividad incontrolable."},
+  {id:"T105",cat:"Emergencias",t:"Intoxicación por Organofosforados / Plaguicidas",ss:"Pupilas pequeñas (miosis), mucha saliva, vómitos, diarrea, dificultad para respirar y pulso lento.",tf:"Antídoto.",fdv:"Atropina: 1–5 mg IV, repetir cada 5–10 min hasta que los pulmones se escuchen limpios (atropinización).",tnf:"Retirar ropa contaminada, lavar la piel con abundante agua y jabón. Usar guantes.",qh:"Asegurar la vía aérea. Protegerse uno mismo con guantes para no contaminarse.",ref:"Urgencia. Trasladar tras iniciar la atropinización."},
+  {id:"T106",cat:"Neurológico",t:"Convulsiones / Estado Epiléptico",ss:"Movimientos involuntarios, pérdida de conciencia, mordedura de lengua.",tf:"Benzodiacepinas.",fdv:"Diazepam: 10 mg (adultos) o 0.3 mg/kg (niños) vía IV lenta o rectal.",tnf:"Poner de lado, proteger la cabeza, no meter nada en la boca.",qh:"Cronometrar la duración de la crisis.",ref:"Si la crisis dura \u003E5 min, si se repite sin recuperar la conciencia o si es la primera vez."},
+  {id:"T107",cat:"Emergencias",t:"Quemaduras - Manejo Inicial",ss:"Piel roja (1er grado), ampollas (2do grado) o piel carbonizada (3er grado).",tf:"Analgesia y antibiótico tópico.",fdv:"Sulfadiazina de Plata 1%: crema tópica. Acetaminofén: para el dolor.",tnf:"Agua a chorro a temperatura ambiente por 20 min. No usar hielo ni remedios caseros.",qh:"Cubrir con tela limpia o papel film transparente sin apretar.",ref:"Cara, manos, genitales, quemaduras eléctricas o \u003E10% de superficie corporal."},
+  {id:"T108",cat:"Emergencias",t:"Shock Hipovolémico",ss:"Pulso rápido y débil, piel fría y sudorosa, palidez marcada, sed intensa, respiración rápida, alteración de la conciencia y disminución de la orina.",tf:"Reposición de volumen inmediata.",fdv:"Solución Lactato Ringer o Solución Salina 0.9%: 20 ml/kg en 15–20 minutos, vía IV.",tnf:"Elevar las piernas a 45 grados (Trendelenburg), mantener abrigado al paciente, asegurar vía aérea.",qh:"Canalizar dos venas con catéteres de grueso calibre (N° 16 o 18). Controlar hemorragias externas.",ref:"Emergencia absoluta. Referir inmediatamente después de iniciar la reposición de líquidos."},
+  {id:"T109",cat:"Obstetricia",t:"Embarazo Ectópico",ss:"Dolor abdominal agudo (generalmente en un solo lado), retraso menstrual y sangrado vaginal oscuro. Si se rompe: dolor súbito e intenso y signos de shock.",tf:"Estabilización hemodinámica.",fdv:"Solución Lactato Ringer: goteo rápido para mantener presión arterial, vía IV.",tnf:"Ayuno absoluto (NPO) por alta probabilidad de cirugía de urgencia.",qh:"Realizar prueba de embarazo y evaluar signos vitales cada 15 minutos.",ref:"Urgencia quirúrgica. Referir de inmediato a un centro con capacidad quirúrgica y banco de sangre."},
+  {id:"T110",cat:"Obstetricia",t:"Placenta Previa",ss:"Sangrado vaginal rojo brillante, indoloro, que aparece de forma súbita en la segunda mitad del embarazo.",tf:"Útero-inhibidores (si hay contracciones) y maduración pulmonar fetal.",fdv:"Dexametasona: 6 mg cada 12 horas (4 dosis), vía IM (si el embarazo es \u003C34 semanas).",tnf:"Reposo absoluto en cama. PROHIBIDO realizar tacto vaginal.",qh:"Evaluación de la frecuencia cardiaca fetal y control estricto del sangrado materno.",ref:"Siempre referir a tercer nivel para manejo por obstetricia y posible cesárea."},
+  {id:"T111",cat:"Obstetricia",t:"Desprendimiento Prematuro de Placenta (DPPNI)",ss:"Dolor abdominal súbito e intenso (útero 'duro' o de madera), sangrado vaginal oscuro (a veces oculto) y alteración del bienestar fetal.",tf:"Manejo de la emergencia.",fdv:"Líquidos intravenosos para prevenir el shock.",tnf:"Colocar a la paciente en decúbito lateral izquierdo.",qh:"Monitoreo continuo de la presión arterial materna y de los latidos fetales.",ref:"Emergencia máxima. El desprendimiento pone en riesgo la vida de la madre y el feto en minutos."},
+  {id:"T112",cat:"Hematología",t:"Anemia Falciforme / Falcemia",ss:"Dolores óseos y articulares intensos (crisis oclusivas), palidez, ictericia (ojos amarillos) y fatiga crónica.",tf:"Hidratación, analgesia y ácido fólico.",fdv:"Ácido Fólico: 1 mg/día (niños) o 5 mg/día (adultos) vía oral. Dipirona o Ibuprofeno para el dolor.",tnf:"Mantener hidratación abundante y evitar cambios bruscos de temperatura o altitud.",qh:"Vigilancia de fiebre (riesgo alto de infecciones graves).",ref:"Crisis de dolor que no cede, fiebre alta, dificultad respiratoria o palidez extrema súbita."},
+  {id:"T113",cat:"Dental",t:"Gingivitis y Enfermedad Periodontal",ss:"Encías rojas, inflamadas y que sangran fácilmente al cepillarse o espontáneamente. Mal aliento (halitosis).",tf:"Antisépticos bucales.",fdv:"Clorhexidina al 0.12%: enjuagues 2 veces al día por 15 días, vía tópica bucal.",tnf:"Técnica correcta de cepillado y uso de hilo dental diariamente.",qh:"Limpieza dental profesional (tartrectomía) para eliminar el cálculo/sarro.",ref:"Presencia de movilidad dental (dientes flojos) o abscesos periodontales."},
+  {id:"T114",cat:"Tropical",t:"Lepra",ss:"Manchas en la piel (blancas o rojizas) que no duelen y no sienten el calor ni el frío; falta de vello en la zona.",tf:"Poliquimioterapia (PQT) según el tipo (Paucibacilar o Multibacilar).",fdv:"Rifampicina, Dapsona y Clofazimina. (Dosis controladas estrictamente por el programa nacional).",tnf:"Educación sobre el cuidado de manos y pies para evitar heridas que el paciente no siente.",qh:"Notificación obligatoria inmediata y examen de todos los familiares que conviven con él.",ref:"Ante cualquier sospecha de mancha con pérdida de sensibilidad para confirmación diagnóstica."},
+  {id:"T115",cat:"Tropical",t:"Leishmaniasis",ss:"Úlceras en la piel con bordes elevados y fondo limpio ('llagas' que no sanan), generalmente en áreas expuestas como cara o brazos.",tf:"Antimoniales pentavalentes.",fdv:"Antimoniato de Meglumina (Glucantime): 20 mg/kg/día por 20 días, vía IM.",tnf:"Uso de repelentes y mallas finas en las ventanas.",qh:"Limpieza de la úlcera para evitar infecciones bacterianas agregadas.",ref:"Siempre referir para confirmar el parásito mediante frotis y para el manejo del tratamiento inyectable."},
+  {id:"T116",cat:"Prevención",t:"Cáncer de Cérvix - Tamizaje",ss:"Inicialmente asintomático. En etapas avanzadas: sangrado después de las relaciones sexuales o flujo con mal olor.",tf:"No aplica en atención primaria (manejo especializado).",fdv:"No aplica en primer nivel.",tnf:"Realización periódica de la Citología Vaginal (Papanicolaou) e inspección visual con ácido acético.",qh:"Educación sobre la prevención (vacuna VPH) y fomento de las pruebas de detección.",ref:"Toda prueba de Papanicolaou con reporte anormal (ASCUS, LIE de bajo o alto grado)."},
+  {id:"T117",cat:"Social",t:"Violencia de Género / Intrafamiliar",ss:"Moretones en diferentes etapas de curación, timidez excesiva, ansiedad, depresión o relatos contradictorios sobre las lesiones.",tf:"Manejo de las lesiones físicas y profilaxis de infecciones si hubo agresión sexual.",fdv:"Según protocolo de profilaxis post-exposición si hubo agresión sexual.",tnf:"Escucha empática, asegurar la confidencialidad y evaluar el riesgo de vida de la paciente.",qh:"Llenado de la hoja de ruta crítica y notificación a las autoridades competentes.",ref:"Siempre referir a psicología y legal, y a emergencia si hay lesiones físicas graves."},
+  {id:"T118",cat:"Respiratorio",t:"Rinitis Alérgica",ss:"Estornudos frecuentes, picazón en la nariz y ojos, secreción nasal clara y congestión nasal.",tf:"Antihistamínicos y esteroides nasales.",fdv:"Loratadina: 10 mg al día (adultos) o 5 mg (niños 2–5 años), vía oral. Fluticasona o Mometasona (spray nasal): 1–2 aplicaciones en cada fosa nasal cada 24 horas.",tnf:"Identificar y evitar alérgenos (polvo, ácaros, polen, pelo de animales). Lavados nasales con solución salina.",qh:"Educar sobre la cronicidad; explicar que el tratamiento es para control, no para cura definitiva.",ref:"Si se asocia a asma de difícil control, poliposis nasal o si los síntomas no mejoran con tratamiento convencional."},
+  {id:"T119",cat:"Alergias",t:"Reacción Alérgica Aguda / Urticaria",ss:"Aparición súbita de habones (ronchas) rojas que pican mucho (prurito), pueden cambiar de lugar en el cuerpo.",tf:"Antihistamínicos y, en casos moderados, esteroides.",fdv:"Cetirizina: 10 mg al día, vía oral. Hidrocortisona: 100–500 mg vía IV (si la reacción es moderada/severa).",tnf:"Aplicar compresas frías para calmar el picor. Evitar el rascado para no infectar la piel.",qh:"Investigar qué comió o qué medicamento tomó en las últimas 2 a 6 horas.",ref:"Urgencia si presenta hinchazón de labios, lengua o párpados (angioedema) o si siente que se le tranca la garganta (anafilaxia)."},
+  {id:"T120",cat:"Emergencias",t:"Anafilaxia (EMERGENCIA)",ss:"Dificultad para respirar, sibilancias (pitos en el pecho), ruidos al respirar (estridor), pulso débil y rápido, desmayo.",tf:"Adrenalina (Epinefrina).",fdv:"Adrenalina (1:1000): 0.3–0.5 mg (adultos) o 0.01 mg/kg (niños), vía Intramuscular en la cara lateral del muslo.",tnf:"Acostar al paciente con las piernas elevadas. Administrar oxígeno.",qh:"Asegurar vía aérea y canalizar vía periférica.",ref:"Emergencia máxima. Referir siempre en ambulancia tras aplicar la adrenalina."},
+  {id:"T121",cat:"Digestivo",t:"Enfermedad Ácido-Péptica / Gastritis",ss:"Dolor epigástrico (boca del estómago), ardor, náuseas, especialmente después de comidas grasosas, café o AINES.",tf:"Inhibidores de la bomba de protones y antiácidos.",fdv:"Omeprazol: 20–40 mg en ayunas, vía oral. Hidróxido de Aluminio/Magnesio para alivio sintomático.",tnf:"Evitar alcohol, café, comidas picantes y fritas. Comer en horarios regulares.",qh:"Investigar siempre el uso de AINES (diclofenaco, aspirina) ya que los pacientes se automedican mucho.",ref:"Vómito con sangre (hematemesis), heces negras (melena) o pérdida de peso no explicada."},
+  {id:"T122",cat:"Obstetricia",t:"IVU en Embarazadas",ss:"Ardor al orinar, frecuencia urinaria, orina turbia. Puede ser asintomática (bacteriuria asintomática) y aun así causar parto prematuro.",tf:"Antibióticos seguros en el embarazo.",fdv:"Nitrofurantoína: 100 mg cada 12h por 7 días. O Amoxicilina/Clavulánico: dosis estándar.",tnf:"Hidratación abundante, higiene perineal adecuada.",qh:"Toda embarazada con dolor en el bajo vientre debe hacerse un parcial de orina.",ref:"Pielonefritis en embarazada, fiebre alta o contracciones asociadas."},
+  {id:"T123",cat:"Emergencias",t:"Picaduras de Escorpión o Avispa",ss:"Dolor intenso en el sitio de la picadura, enrojecimiento, inflamación. En casos graves: dificultad para respirar, cara hinchada.",tf:"Antihistamínicos y esteroides.",fdv:"Hidrocortisona: 100–500 mg IV. Difenhidramina: 50 mg IM/IV.",tnf:"Aplicar hielo local envuelto en tela. Mantener la extremidad elevada.",qh:"Vigilar por 1–2 horas para descartar shock anafiláctico.",ref:"Si hay signos de anafilaxia (dificultad respiratoria, caída de presión, cara muy hinchada)."},
+  {id:"T124",cat:"Emergencias",t:"Manejo de Heridas y Suturas",ss:"Laceración con bordes limpios o contaminados. Evaluar profundidad, sangrado y tiempo de evolución.",tf:"Profilaxis antitetánica y antibiótico si está contaminada.",fdv:"Toxoide Tetánico: 0.5 ml IM si no tiene esquema completo. Dicloxacilina: 500 mg cada 6h por 5–7 días si la herida está contaminada. Lidocaína al 1–2%: anestesia local.",tnf:"Limpieza profunda con solución salina a presión. Irrigar abundantemente antes de suturar.",qh:"Siempre revisar sensibilidad y movilidad antes de anestesiar.",ref:"Heridas con compromiso vascular, nervioso o tendíneo, o heridas muy extensas."}
+];
+
+const cats = ["Todos", ...new Set(db.map(x => x.cat))];
+
+function buildFilterBar() {
+  const bar = document.getElementById('filterBar');
+  bar.innerHTML = cats.map((c, i) => `
+    <div class="chip ${i===0?'active':''}" onclick="filterCat('${c}', this)">${c}</div>
+  `).join('');
+}
+
+function filterCat(cat, el) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('searchInput').value = '';
+  const data = cat === 'Todos' ? db : db.filter(x => x.cat === cat);
+  render(data);
+}
+
+function doSearch() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const filterBar = document.getElementById('filterBar');
+  const infoPanel = document.getElementById('infoPanel');
+
+  infoPanel.style.display = 'none';
+  document.getElementById('list').style.display = '';
+  document.getElementById('resultCount').style.display = '';
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('navLista').classList.add('active');
+
+  if (q === '') {
+    filterBar.style.display = '';
+    document.querySelectorAll('.chip')[0].classList.add('active');
+    render(db);
+    return;
+  }
+
+  filterBar.style.display = 'none';
+  const data = db.filter(x => x.t.toLowerCase().includes(q));
+  render(data);
+}
+
+function render(data) {
+  const container = document.getElementById('list');
+  document.getElementById('resultCount').textContent = `${data.length} protocolo${data.length !== 1 ? 's' : ''}`;
+
+  if (!data.length) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">🔬</div><p>No se encontraron resultados</p></div>`;
+    return;
+  }
+
+  container.innerHTML = data.map(item => `
+    <div class="card">
+      <div class="card-header" onclick="toggle(this)">
+        <span class="badge">${item.id}</span>
+        <span class="card-title">${item.t}</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <div class="field-label">Signos y Síntomas</div>
+          <div class="field-value">${item.ss}</div>
+        </div>
+        <div class="field">
+          <div class="field-label">Tratamiento Farmacológico</div>
+          <div class="field-value">${item.tf}</div>
+        </div>
+        <div class="field farmaco">
+          <div class="field-label">Fármaco · Dosis · Vía</div>
+          <div class="field-value">${item.fdv}</div>
+        </div>
+        <div class="field no-farm">
+          <div class="field-label">Tratamiento No Farmacológico</div>
+          <div class="field-value">${item.tnf}</div>
+        </div>
+        <div class="field hacer">
+          <div class="field-label">Qué Hacer con el Paciente</div>
+          <div class="field-value">${item.qh}</div>
+        </div>
+        <div class="field referir">
+          <div class="field-label">Cuándo Referir</div>
+          <div class="field-value">${item.ref}</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggle(header) {
+  const card = header.parentElement;
+  const wasActive = card.classList.contains('active');
+  document.querySelectorAll('.card.active').forEach(c => c.classList.remove('active'));
+  if (!wasActive) card.classList.add('active');
+}
+
+function showPanel(panel, el) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+
+  const filterBar = document.getElementById('filterBar');
+  const resultCount = document.getElementById('resultCount');
+  const list = document.getElementById('list');
+  const infoPanel = document.getElementById('infoPanel');
+
+  if (panel === 'info') {
+    const headerH = document.querySelector('header').offsetHeight;
+    infoPanel.querySelector('div').style.height = headerH + 'px';
+    filterBar.style.display = 'none';
+    resultCount.style.display = 'none';
+    list.style.display = 'none';
+    infoPanel.style.display = 'block';
+    infoPanel.scrollTop = 0;
+  } else {
+    filterBar.style.display = '';
+    resultCount.style.display = '';
+    list.style.display = '';
+    infoPanel.style.display = 'none';
+  }
+}
+
+buildFilterBar();
+render(db);
+
+// Build email dynamically to avoid Cloudflare obfuscation
+(function() {
+  var u = 'Stephenandres.brito';
+  var d = 'gmail.com';
+  var email = u + '\u0040' + d;
+  var el = document.getElementById('emailDisplay');
+  var link = document.getElementById('emailLink');
+  if (el) el.textContent = email;
+  if (link) link.href = 'mailto:' + email;
+})();
+</script>
+</body>
+</html>
